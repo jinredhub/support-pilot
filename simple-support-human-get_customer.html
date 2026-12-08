@@ -1,0 +1,573 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Customer Support AI Agent</title>
+
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: Arial, sans-serif;
+        background: #f4f5f7;
+        margin: 0;
+        padding: 30px;
+      }
+
+      .container {
+        max-width: 750px;
+        margin: auto;
+        background: white;
+        padding: 25px;
+        border-radius: 10px;
+        box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+      }
+
+      h2 {
+        margin-top: 0;
+      }
+
+      input,
+      button {
+        font-size: 15px;
+        padding: 12px;
+        border-radius: 6px;
+      }
+
+      input {
+        border: 1px solid #ccc;
+      }
+
+      #apiKey {
+        width: 100%;
+        margin-bottom: 20px;
+      }
+
+      #chat {
+        height: 400px;
+        overflow-y: auto;
+        border: 1px solid #ddd;
+        padding: 15px;
+        margin-bottom: 15px;
+        border-radius: 6px;
+      }
+
+      .message {
+        padding: 10px 12px;
+        margin-bottom: 12px;
+        border-radius: 8px;
+        line-height: 1.5;
+        white-space: pre-wrap;
+      }
+
+      .user {
+        background: #e8f1ff;
+        margin-left: 60px;
+      }
+
+      .assistant {
+        background: #f0f0f0;
+        margin-right: 60px;
+      }
+
+      .tool {
+        background: #fff5dc;
+        font-size: 13px;
+        margin: 5px 20px 12px;
+      }
+
+      .input-row {
+        display: flex;
+        gap: 10px;
+      }
+
+      #userMessage {
+        flex: 1;
+      }
+
+      button {
+        border: none;
+        background: #1769e0;
+        color: white;
+        cursor: pointer;
+      }
+
+      button:disabled {
+        background: #999;
+        cursor: not-allowed;
+      }
+
+      #status {
+        color: #666;
+        font-size: 13px;
+        margin-top: 10px;
+      }
+
+      .approval-card {
+        background: #fff8e8;
+        border: 1px solid #e5bd67;
+        border-radius: 8px;
+        padding: 14px;
+        margin: 10px 0 14px;
+      }
+
+      .approval-actions {
+        display: flex;
+        gap: 10px;
+        margin-top: 12px;
+      }
+
+      .approval-actions button {
+        padding: 9px 14px;
+      }
+
+      .approval-actions .reject {
+        background: #666;
+      }
+    </style>
+  </head>
+
+  <body>
+    <div class="container">
+      <h2>Customer Support AI Agent with human + get_customer</h2>
+
+      <label><strong>OpenAI API Key</strong></label>
+      <input
+        type="password"
+        id="apiKey"
+        placeholder="Enter your OpenAI API key"
+        autocomplete="off"
+      />
+
+      <div id="chat">
+        <div class="message assistant">
+          Hello! I'm your customer support assistant. How can I help you today?
+        </div>
+      </div>
+
+      <div class="input-row">
+        <input type="text" id="userMessage" placeholder="Ask me something..." />
+        <button id="sendButton">Send</button>
+      </div>
+
+      <div id="status">Ready</div>
+    </div>
+
+    <script>
+      // --------------------------------------------------
+      // 1. LOCAL DEMO DATA
+      // --------------------------------------------------
+
+      const customers = [
+        {
+          id: "cus_001",
+          name: "Chris Don",
+          age: 19,
+        },
+        {
+          id: "cus_002",
+          name: "Mike Loe",
+          age: 44,
+        },
+        {
+          id: "cus_003",
+          name: "Kim Jackson",
+          age: 24,
+        },
+      ];
+
+      // --------------------------------------------------
+      // 2. CUSTOM TOOL IMPLEMENTATION
+      // --------------------------------------------------
+
+      function get_all_customers() {
+        return {
+          total_customers: customers.length,
+        };
+      }
+
+      // Retrieve one customer by ID.
+      function get_customer(customerId) {
+        const customer = customers.find(
+          (customer) => customer.id === customerId
+        );
+
+        if (!customer) {
+          return {
+            found: false,
+            message: "Customer not found.",
+            customerId: customerId,
+          };
+        }
+
+        return {
+          found: true,
+          customer: customer,
+        };
+      }
+
+      // --------------------------------------------------
+      // 3. OPENAI TOOL DEFINITION
+      // --------------------------------------------------
+
+      const tools = [
+        {
+          type: "function",
+          name: "get_all_customers",
+          description:
+            "Get the total number of customers in the customer database. Human approval is required before this tool executes.",
+          parameters: {
+            type: "object",
+            properties: {},
+            required: [],
+            additionalProperties: false,
+          },
+          strict: true,
+        },
+        {
+          type: "function",
+          name: "get_customer",
+          description:
+            "Retrieve a customer's details using their customer ID. This tool does not require human approval.",
+          parameters: {
+            type: "object",
+            properties: {
+              customerId: {
+                type: "string",
+                description: "The ID of the customer to retrieve.",
+              },
+            },
+            required: ["customerId"],
+            additionalProperties: false,
+          },
+          strict: true,
+        },
+      ];
+
+      // --------------------------------------------------
+      // 4. CONVERSATION HISTORY
+      // --------------------------------------------------
+
+      let conversation = [];
+      console.log("conversation", conversation);
+
+      // --------------------------------------------------
+      // 5. CHAT UI HELPERS
+      // --------------------------------------------------
+
+      function addMessage(role, message) {
+        const div = $("<div>").addClass("message").addClass(role).text(message);
+
+        $("#chat").append(div);
+
+        $("#chat").scrollTop($("#chat")[0].scrollHeight);
+      }
+
+      function setStatus(message) {
+        $("#status").text(message);
+      }
+
+      // --------------------------------------------------
+      // 6. OPENAI API REQUEST
+      // --------------------------------------------------
+
+      async function callOpenAI(apiKey, input) {
+        const response = await fetch("https://api.openai.com/v1/responses", {
+          method: "POST",
+
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: "Bearer " + apiKey,
+          },
+
+          body: JSON.stringify({
+            model: "gpt-6-luna",
+
+            instructions:
+              "You are a helpful customer support agent. " +
+              "Answer customer questions clearly and concisely. " +
+              "Use get_all_customers when you need to know the total " +
+              "number of customers. Use get_customer when you need details " +
+              "for a specific customer and have their customer ID. " +
+              "get_all_customers requires human approval; get_customer " +
+              "does not. Never invent customer database results.",
+
+            input: input,
+
+            tools: tools,
+
+            tool_choice: "auto",
+
+            parallel_tool_calls: false,
+          }),
+        });
+
+        const data = await response.json();
+
+        console.log('data', data);
+
+        if (!response.ok) {
+          throw new Error(data.error?.message || "OpenAI API request failed.");
+        }
+
+        return data;
+      }
+
+      // --------------------------------------------------
+      // 7. TOOL EXECUTION
+      // --------------------------------------------------
+
+      function executeTool(toolCall) {
+        const toolName = toolCall.name;
+
+        // Parse the arguments supplied by the model.
+        const args = JSON.parse(toolCall.arguments || "{}");
+
+        if (toolName === "get_all_customers") {
+          return get_all_customers();
+        }
+
+        if (toolName === "get_customer") {
+          return get_customer(args.customerId);
+        }
+
+        throw new Error("Unknown tool: " + toolName);
+      }
+
+      // --------------------------------------------------
+      // 8. HUMAN APPROVAL UI
+      // --------------------------------------------------
+
+      // This function pauses the agent loop until a person chooses
+      // Approve or Reject. It returns a Promise instead of using a callback.
+      function requestHumanApproval(toolCall) {
+        return new Promise((resolve) => {
+          const card = $("<div>").addClass("approval-card");
+          $("<strong>")
+            .text("Approval required: " + toolCall.name + "()")
+            .appendTo(card);
+
+          $("<div>")
+            .text("The AI wants to read the customer database and retrieve the total customer count. Allow this tool to run?")
+            .appendTo(card);
+
+          const actions = $("<div>").addClass("approval-actions");
+          const approveButton = $("<button>")
+            .text("Approve")
+            .appendTo(actions);
+          const rejectButton = $("<button>")
+            .addClass("reject")
+            .text("Reject")
+            .appendTo(actions);
+
+          card.append(actions);
+          $("#chat").append(card);
+          $("#chat").scrollTop($("#chat")[0].scrollHeight);
+
+          // Disable both buttons after the first decision.
+          approveButton.on("click", function () {
+            approveButton.prop("disabled", true);
+            rejectButton.prop("disabled", true);
+            card.append($("<div>").text("Approved."));
+            resolve(true);
+          });
+
+          rejectButton.on("click", function () {
+            approveButton.prop("disabled", true);
+            rejectButton.prop("disabled", true);
+            card.append($("<div>").text("Rejected."));
+            resolve(false);
+          });
+        });
+      }
+
+      // --------------------------------------------------
+      // 9. MAIN AI AGENT LOOP
+      // --------------------------------------------------
+
+      async function runAgent(userText, apiKey) {
+        // Add the user message to conversation history
+
+        conversation.push({
+          role: "user",
+          content: userText,
+        });
+
+        console.log("conversation", conversation);
+
+        // Initial OpenAI request
+
+        let response = await callOpenAI(apiKey, conversation);
+
+        // Allow multiple tool calls if necessary
+
+        let iterations = 0;
+
+        while (true) {
+          iterations++;
+          console.log('iterations', iterations);
+
+          if (iterations > 5) {
+            throw new Error("Maximum tool execution limit reached.");
+          }
+
+          console.log('response', iterations, response)
+
+          // Find function calls requested by the model
+
+          const toolCalls = (response.output || []).filter(
+            (item) => item.type === "function_call",
+          );
+
+          console.log('toolCalls', toolCalls);
+
+          // No tool calls: display the final response
+
+          if (toolCalls.length === 0) {
+            conversation.push(...response.output);
+
+            console.log("conversation", conversation);
+
+            const answer = (response.output || [])
+              .filter((item) => item.type === "message")
+              .flatMap((item) => item.content || [])
+              .filter((item) => item.type === "output_text")
+              .map((item) => item.text)
+              .join("\n");
+
+            return answer || "I couldn't generate a text response.";
+          }
+
+          // Preserve the model's output, including its tool calls
+
+          conversation.push(...response.output);
+
+          console.log("conversation", conversation);
+
+          // Only get_all_customers requires human approval.
+          // get_customer executes immediately without approval.
+
+          for (const toolCall of toolCalls) {
+            let result;
+
+            if (toolCall.name === "get_all_customers") {
+              addMessage(
+                "tool",
+                "Approval requested for: " + toolCall.name + "()"
+              );
+              setStatus("Waiting for human approval...");
+
+              const approved = await requestHumanApproval(toolCall);
+
+              if (approved) {
+                addMessage(
+                  "tool",
+                  "Executing approved tool: " + toolCall.name + "()"
+                );
+                result = {
+                  ...executeTool(toolCall),
+                  approved: true,
+                  message: "Human approval granted. The tool was executed.",
+                };
+              } else {
+                // Do not execute the tool if approval is rejected.
+                result = {
+                  approved: false,
+                  message:
+                    "Human approval was rejected. The tool was not executed.",
+                };
+              }
+            } else if (toolCall.name === "get_customer") {
+              addMessage(
+                "tool",
+                "Executing tool without human approval: " +
+                  toolCall.name +
+                  "()"
+              );
+              setStatus("Retrieving customer...");
+              result = executeTool(toolCall);
+            } else {
+              throw new Error("Unknown tool: " + toolCall.name);
+            }
+
+            addMessage("tool", "Tool result: " + JSON.stringify(result));
+
+            // Send the tool result back to OpenAI.
+            conversation.push({
+              type: "function_call_output",
+              call_id: toolCall.call_id,
+              output: JSON.stringify(result),
+            });
+
+            console.log("conversation", conversation);
+          }
+
+          // Ask OpenAI to continue with the tool results
+
+          response = await callOpenAI(apiKey, conversation);
+        }
+      }
+
+      // --------------------------------------------------
+      // 10. SEND MESSAGE
+      // --------------------------------------------------
+
+      async function sendMessage() {
+        const apiKey = $("#apiKey").val().trim();
+        const userText = $("#userMessage").val().trim();
+
+        if (!apiKey) {
+          alert("Please enter your OpenAI API key.");
+          return;
+        }
+
+        if (!userText) {
+          return;
+        }
+
+        addMessage("user", userText);
+
+        $("#userMessage").val("");
+
+        $("#sendButton").prop("disabled", true);
+
+        setStatus("AI is thinking...");
+
+        try {
+          const answer = await runAgent(userText, apiKey);
+
+          addMessage("assistant", answer);
+
+          setStatus("Ready");
+        } catch (error) {
+          addMessage("assistant", "Error: " + error.message);
+
+          setStatus("Something went wrong.");
+
+          console.error(error);
+        } finally {
+          $("#sendButton").prop("disabled", false);
+
+          $("#userMessage").focus();
+        }
+      }
+
+      // --------------------------------------------------
+      // 11. EVENT HANDLERS
+      // --------------------------------------------------
+
+      $("#sendButton").on("click", sendMessage);
+
+      $("#userMessage").on("keydown", function (event) {
+        if (event.key === "Enter") {
+          sendMessage();
+        }
+      });
+    </script>
+  </body>
+</html>

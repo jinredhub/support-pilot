@@ -1,0 +1,1525 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SupportPilot — AI Customer Support MVP</title>
+    <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+    <style>
+      :root {
+        --navy: #171e2b;
+        --blue: #2864ee;
+        --blue-soft: #eaf1ff;
+        --text: #172033;
+        --muted: #71809a;
+        --line: #dce4ef;
+        --surface: #fff;
+        --panel: #f6f8fb;
+        --green: #16884b;
+        --green-bg: #e3f6eb;
+        --amber: #a85a08;
+        --amber-bg: #fff7e9;
+        --red: #b42318;
+        --red-bg: #fff0ef;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f3f5f8;
+        color: var(--text);
+        font:
+          14px/1.45 Inter,
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          BlinkMacSystemFont,
+          "Segoe UI",
+          sans-serif;
+      }
+      button,
+      input {
+        font: inherit;
+      }
+      button {
+        cursor: pointer;
+      }
+      .app {
+        max-width: 1440px;
+        min-height: 100vh;
+        margin: 0 auto;
+        padding: 18px;
+      }
+      .topbar {
+        background: var(--navy);
+        color: white;
+        border-radius: 16px 16px 0 0;
+        padding: 18px 22px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        font-weight: 700;
+        font-size: 18px;
+      }
+      .brand-icon {
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
+        display: grid;
+        place-items: center;
+        background: #3478f6;
+        font-size: 20px;
+      }
+      .demo {
+        color: #4ade80;
+        background: #174b37;
+        border-radius: 20px;
+        padding: 4px 10px;
+        font-size: 12px;
+        font-weight: 600;
+      }
+      .top-status {
+        color: #4ade80;
+        background: #143d32;
+        border-radius: 20px;
+        padding: 6px 12px;
+        font-size: 12px;
+      }
+      .subbar {
+        background: var(--navy);
+        color: white;
+        border-top: 1px solid #303b4d;
+        padding: 10px 22px 18px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .subbar h1 {
+        margin: 0 0 3px;
+        font-size: 21px;
+      }
+      .subbar p {
+        margin: 0;
+        color: #aab6c9;
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(310px, 0.88fr) minmax(480px, 1.12fr);
+        background: white;
+        border: 1px solid var(--line);
+        border-top: 0;
+        border-radius: 0 0 16px 16px;
+        overflow: hidden;
+        min-height: 760px;
+        box-shadow: 0 12px 35px #1720330b;
+      }
+      .data-panel {
+        background: #f7f9fc;
+        padding: 22px;
+        border-right: 1px solid var(--line);
+      }
+      .assistant-panel {
+        display: flex;
+        flex-direction: column;
+        min-width: 0;
+        background: #fff;
+      }
+      .panel-heading {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 15px;
+      }
+      .panel-heading h2 {
+        margin: 0;
+        font-size: 19px;
+      }
+      .small-label {
+        color: var(--muted);
+        font-size: 12px;
+        font-weight: 650;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        margin-bottom: 8px;
+      }
+      .card {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 13px;
+        padding: 13px;
+        margin-bottom: 12px;
+      }
+      .search {
+        width: 100%;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 11px 12px;
+        outline: none;
+        background: white;
+      }
+      .search:focus,
+      .chat-input:focus {
+        border-color: #8aaafc;
+        box-shadow: 0 0 0 3px #2864ee12;
+      }
+      .customer {
+        width: 100%;
+        border: 0;
+        border-bottom: 1px solid #e9eef5;
+        padding: 11px 4px;
+        background: white;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-align: left;
+      }
+      .customer:last-child {
+        border-bottom: 0;
+      }
+      .customer.selected {
+        background: #edf3ff;
+        border-radius: 9px;
+        padding-left: 8px;
+        padding-right: 8px;
+      }
+      .avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        background: #dceaff;
+        color: #2059d7;
+        font-weight: 700;
+        flex: none;
+      }
+      .avatar.pink {
+        background: #fce7f1;
+        color: #b42365;
+      }
+      .avatar.mint {
+        background: #dcfce9;
+        color: #167447;
+      }
+      .customer-info {
+        flex: 1;
+        min-width: 0;
+      }
+      .customer-info strong {
+        display: block;
+        font-size: 14px;
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 12px;
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        border-radius: 20px;
+        padding: 4px 9px;
+        font-size: 11px;
+        font-weight: 650;
+        white-space: nowrap;
+      }
+      .badge.green {
+        background: var(--green-bg);
+        color: var(--green);
+      }
+      .badge.gray {
+        background: #edf0f4;
+        color: #596579;
+      }
+      .badge.amber {
+        background: #fff0d9;
+        color: #a85a08;
+      }
+      .details-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        align-items: center;
+      }
+      .metric {
+        background: #f4f6fa;
+        border-radius: 10px;
+        padding: 9px 12px;
+        text-align: right;
+      }
+      .metric strong {
+        display: block;
+        font-size: 17px;
+      }
+      .detail-meta {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 13px;
+      }
+      .detail-meta span {
+        background: #f2f5f9;
+        border-radius: 8px;
+        padding: 6px 9px;
+        font-size: 12px;
+      }
+      .order-row {
+        display: grid;
+        grid-template-columns: 1fr auto auto;
+        gap: 12px;
+        align-items: center;
+        padding: 10px 4px;
+        border-top: 1px solid #edf0f5;
+      }
+      .order-row:first-of-type {
+        border-top: 0;
+      }
+      .order-row strong {
+        display: block;
+      }
+      .assistant-header {
+        padding: 17px 20px;
+        border-bottom: 1px solid var(--line);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      .assistant-header h2 {
+        margin: 0;
+        font-size: 19px;
+      }
+      .header-actions {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .toggle-wrap {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 12px;
+        color: #53627a;
+        font-weight: 650;
+      }
+      .switch {
+        appearance: none;
+        width: 38px;
+        height: 22px;
+        border-radius: 20px;
+        background: #cbd5e1;
+        position: relative;
+        outline: 0;
+        transition: 0.2s;
+      }
+      .switch:checked {
+        background: var(--blue);
+      }
+      .switch:before {
+        content: "";
+        position: absolute;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: white;
+        top: 3px;
+        left: 3px;
+        transition: 0.2s;
+        box-shadow: 0 1px 3px #0002;
+      }
+      .switch:checked:before {
+        left: 19px;
+      }
+      .ready {
+        background: var(--green-bg);
+        color: var(--green);
+        border-radius: 20px;
+        padding: 5px 10px;
+        font-size: 12px;
+        font-weight: 650;
+      }
+      .api-settings {
+        padding: 12px 18px;
+        background: #fbfcfe;
+        border-bottom: 1px solid var(--line);
+      }
+      .api-key-row {
+        display: grid;
+        grid-template-columns: minmax(180px, 1fr) 125px auto;
+        gap: 9px;
+        align-items: end;
+      }
+      .api-key-field,
+      .api-model-field {
+        min-width: 0;
+        display: grid;
+        gap: 5px;
+      }
+      .api-key-field label,
+      .api-model-field label {
+        color: #53627a;
+        font-size: 11px;
+        font-weight: 700;
+      }
+      .api-key-field input,
+      .api-model-field input {
+        width: 100%;
+        min-width: 0;
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 9px 10px;
+        outline: none;
+        background: white;
+      }
+      .api-key-field input:focus,
+      .api-model-field input:focus {
+        border-color: #8aaafc;
+        box-shadow: 0 0 0 3px #2864ee12;
+      }
+      .api-message {
+        margin-top: 7px;
+        color: var(--muted);
+        font-size: 11px;
+      }
+      .api-message.error {
+        color: var(--red);
+      }
+      .api-message.success {
+        color: var(--green);
+      }
+      .conversation {
+        padding: 20px;
+        flex: 1;
+        overflow: auto;
+        max-height: 650px;
+      }
+      .message {
+        display: flex;
+        gap: 10px;
+        margin: 0 0 14px;
+        align-items: flex-start;
+      }
+      .message.user {
+        justify-content: flex-end;
+      }
+      .bot-icon {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: #e7efff;
+        color: var(--blue);
+        display: grid;
+        place-items: center;
+        flex: none;
+        font-size: 16px;
+      }
+      .bubble {
+        max-width: 82%;
+        border-radius: 13px;
+        background: #f1f4f8;
+        padding: 11px 13px;
+        color: #29364d;
+      }
+      .user .bubble {
+        background: var(--blue-soft);
+        color: #183b86;
+      }
+      .tool-stack {
+        margin: 0 0 14px 42px;
+        max-width: 86%;
+        display: grid;
+        gap: 8px;
+      }
+      .tool-pill {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        background: #fff;
+        padding: 9px 11px;
+        text-align: left;
+        color: #29364d;
+      }
+      .tool-pill:hover {
+        border-color: #b6c8ed;
+      }
+      .tool-icon {
+        color: var(--green);
+        font-weight: 800;
+        font-size: 15px;
+      }
+      .tool-label {
+        flex: 1;
+      }
+      .chevron {
+        color: #7b8798;
+        transition: transform 0.15s;
+      }
+      .tool-pill[aria-expanded="true"] .chevron {
+        transform: rotate(180deg);
+      }
+      .tool-detail {
+        display: none;
+        background: #f8fafc;
+        border: 1px solid #e7edf5;
+        border-radius: 9px;
+        padding: 10px;
+        font-size: 12px;
+        color: #53627a;
+        overflow: auto;
+      }
+      pre {
+        white-space: pre-wrap;
+        word-break: break-word;
+        margin: 5px 0 0;
+        font-size: 11px;
+      }
+      .approval-card {
+        margin: 0 0 14px 42px;
+        max-width: 88%;
+        border: 1px solid #f3bd6d;
+        border-radius: 13px;
+        background: var(--amber-bg);
+        padding: 15px;
+      }
+      .approval-title {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        color: #8c4a05;
+        font-weight: 750;
+        font-size: 14px;
+      }
+      .approval-sub {
+        color: #7a5a35;
+        margin: 5px 0 12px 29px;
+        font-size: 12px;
+      }
+      .approval-data {
+        border-top: 1px solid #f1dfc7;
+        padding-top: 10px;
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+        font-size: 13px;
+      }
+      .approval-data span:nth-child(odd) {
+        color: #7c8798;
+      }
+      .approval-actions {
+        display: flex;
+        gap: 9px;
+        margin-top: 14px;
+      }
+      .btn {
+        border: 1px solid var(--line);
+        border-radius: 9px;
+        padding: 9px 13px;
+        font-weight: 650;
+        background: white;
+        color: #344054;
+      }
+      .btn.primary {
+        background: var(--blue);
+        border-color: var(--blue);
+        color: white;
+      }
+      .btn.primary:hover {
+        background: #1d55d6;
+      }
+      .btn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+      .approval-actions .btn {
+        flex: 1;
+      }
+      .approval-card.rejected {
+        background: #f7f8fa;
+        border-color: #d9dee7;
+      }
+      .approval-card.rejected .approval-title {
+        color: #667085;
+      }
+      .success-note {
+        margin: 0 0 12px 42px;
+        color: var(--green);
+        font-size: 12px;
+        font-weight: 650;
+      }
+      .chat-composer {
+        border-top: 1px solid var(--line);
+        padding: 14px 18px;
+        display: flex;
+        gap: 9px;
+      }
+      .chat-input {
+        flex: 1;
+        min-width: 0;
+        border: 1px solid var(--line);
+        border-radius: 11px;
+        padding: 12px;
+        outline: none;
+      }
+      .send {
+        width: 42px;
+        border: 0;
+        border-radius: 10px;
+        background: var(--blue);
+        color: white;
+        font-size: 19px;
+      }
+      .hint {
+        color: var(--muted);
+        font-size: 11px;
+        margin: 0 20px 12px;
+      }
+      .dev-only {
+        display: none;
+      }
+      body.developer-mode .dev-only {
+        display: block;
+      }
+      .empty {
+        color: var(--muted);
+        font-size: 13px;
+        text-align: center;
+        padding: 30px 10px;
+      }
+      @media (max-width: 850px) {
+        .app {
+          padding: 0;
+        }
+        .topbar,
+        .subbar {
+          border-radius: 0;
+          padding-left: 15px;
+          padding-right: 15px;
+        }
+        .workspace {
+          grid-template-columns: 1fr;
+          border-radius: 0;
+        }
+        .data-panel {
+          border-right: 0;
+          border-bottom: 1px solid var(--line);
+        }
+        .conversation {
+          max-height: none;
+          min-height: 420px;
+        }
+        .tool-stack,
+        .approval-card,
+        .success-note {
+          margin-left: 0;
+          max-width: 100%;
+        }
+        .bubble {
+          max-width: 90%;
+        }
+      }
+      @media (max-width: 480px) {
+        .app {
+          padding: 0;
+        }
+        .demo {
+          display: none;
+        }
+        .assistant-header {
+          padding: 13px;
+        }
+        .api-key-row {
+          grid-template-columns: 1fr 105px;
+        }
+        #connectApi {
+          grid-column: 1 / -1;
+        }
+        .header-actions {
+          gap: 7px;
+        }
+        .toggle-wrap {
+          font-size: 11px;
+        }
+        .data-panel {
+          padding: 15px;
+        }
+        .conversation {
+          padding: 14px;
+        }
+        .approval-actions {
+          flex-direction: column;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-icon">◉</span> SupportPilot
+          <span class="demo">Demo environment</span>
+        </div>
+        <span class="top-status">● Agent online</span>
+      </header>
+      <div class="subbar">
+        <div>
+          <h1>Customer Support</h1>
+          <p>Manage customers, orders and AI-assisted actions</p>
+        </div>
+        <span class="muted" style="color: #aab6c9">MVP · Local demo</span>
+      </div>
+
+      <main class="workspace">
+        <aside class="data-panel">
+          <div class="panel-heading">
+            <h2>Customer data</h2>
+            <span class="muted">▤</span>
+          </div>
+          <div class="card">
+            <div class="small-label">Search customers</div>
+            <input
+              id="customerSearch"
+              class="search"
+              placeholder="Search name or email…"
+            />
+          </div>
+          <div class="card">
+            <div class="small-label">Customers</div>
+            <div id="customerList"></div>
+          </div>
+          <div class="card">
+            <div class="small-label">Selected customer</div>
+            <div id="customerDetails"></div>
+          </div>
+          <div class="card">
+            <div class="small-label">Orders</div>
+            <div id="orderList"></div>
+          </div>
+          <div class="card">
+            <div class="small-label">Refunds</div>
+            <div id="refundList"></div>
+          </div>
+        </aside>
+
+        <section class="assistant-panel">
+          <div class="assistant-header">
+            <h2>AI Assistant</h2>
+            <div class="header-actions">
+              <label class="toggle-wrap"
+                >Developer mode
+                <input id="developerToggle" class="switch" type="checkbox"
+              /></label>
+              <span id="connectionStatus" class="ready">Not connected</span>
+            </div>
+          </div>
+          <div class="api-settings">
+            <div class="api-key-row">
+              <div class="api-key-field">
+                <label for="apiKey">OpenAI API key</label
+                ><input
+                  id="apiKey"
+                  type="password"
+                  autocomplete="off"
+                  spellcheck="false"
+                  placeholder="Paste your OpenAI API key"
+                />
+              </div>
+              <div class="api-model-field">
+                <label for="modelName">Model</label
+                ><input id="modelName" value="gpt-6-luna" autocomplete="off" />
+              </div>
+              <button id="connectApi" class="btn primary" type="button">
+                Connect
+              </button>
+            </div>
+            <div id="apiMessage" class="api-message">
+              Your key stays in page memory and is not saved. Browser API access
+              is for local demos only.
+            </div>
+          </div>
+          <div id="conversation" class="conversation" aria-live="polite">
+            <div class="message">
+              <div class="bot-icon">✦</div>
+              <div class="bubble">
+                Hi! I'm your Support Agent. Select a customer, then try “Refund
+                John for his damaged order” or use a suggested task below.
+              </div>
+            </div>
+          </div>
+          <p class="hint">
+            OpenAI generates chat responses. Customer/order tools use sample
+            data; approved refunds update this page only. No real payments are
+            sent.
+          </p>
+          <form id="chatForm" class="chat-composer">
+            <input
+              id="chatInput"
+              class="chat-input"
+              autocomplete="off"
+              placeholder="Ask the support agent…"
+            />
+            <button class="send" type="submit" aria-label="Send">↑</button>
+          </form>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      $(function () {
+        // Demo data is intentionally local to this browser page.
+        const customers = [
+          {
+            id: "cus_001",
+            name: "John Doe",
+            email: "john@example.com",
+            phone: "+1 (555) 123-4567",
+            lifetime: 2480,
+            tickets: 3,
+            color: "",
+            orders: [
+              {
+                id: "ORD-123",
+                date: "Apr 14, 2025",
+                amount: 149.99,
+                status: "Delivered",
+                reason: "Damaged item",
+              },
+              {
+                id: "ORD-098",
+                date: "Mar 20, 2025",
+                amount: 79.0,
+                status: "Refunded",
+                reason: "Duplicate purchase",
+              },
+              {
+                id: "ORD-076",
+                date: "Feb 18, 2025",
+                amount: 89.5,
+                status: "Delivered",
+                reason: "",
+              },
+            ],
+          },
+          {
+            id: "cus_002",
+            name: "Jane Smith",
+            email: "jane@example.com",
+            phone: "+1 (555) 234-5678",
+            lifetime: 930,
+            tickets: 1,
+            color: "pink",
+            orders: [
+              {
+                id: "ORD-204",
+                date: "Apr 18, 2025",
+                amount: 59.0,
+                status: "Delivered",
+                reason: "",
+              },
+              {
+                id: "ORD-188",
+                date: "Apr 02, 2025",
+                amount: 120.0,
+                status: "Delivered",
+                reason: "",
+              },
+            ],
+          },
+          {
+            id: "cus_003",
+            name: "Mike Wilson",
+            email: "mike@example.com",
+            phone: "+1 (555) 345-6789",
+            lifetime: 510,
+            tickets: 2,
+            color: "mint",
+            orders: [
+              {
+                id: "ORD-310",
+                date: "Apr 19, 2025",
+                amount: 42.5,
+                status: "Pending",
+                reason: "",
+              },
+            ],
+          },
+        ];
+        let selectedId = "cus_001";
+        let refunds = [];
+        let eventCounter = 0;
+
+        const money = (n) => "$" + Number(n).toFixed(2);
+        const escapeHtml = (value) =>
+          $("<div>")
+            .text(String(value ?? ""))
+            .html();
+        const selectedCustomer = () =>
+          customers.find((c) => c.id === selectedId);
+
+        function renderCustomers(filter = "") {
+          const term = filter.toLowerCase();
+          const visible = customers.filter(
+            (c) =>
+              c.name.toLowerCase().includes(term) ||
+              c.email.toLowerCase().includes(term),
+          );
+          $("#customerList").html(
+            visible.length
+              ? visible
+                  .map(
+                    (c) => `
+      <button class="customer ${c.id === selectedId ? "selected" : ""}" data-customer="${c.id}">
+        <span class="avatar ${c.color}">${c.name
+          .split(" ")
+          .map((x) => x[0])
+          .join("")}</span>
+        <span class="customer-info"><strong>${escapeHtml(c.name)}</strong><span class="muted">${escapeHtml(c.email)}</span></span>
+        <span class="badge green">Active</span>
+      </button>`,
+                  )
+                  .join("")
+              : '<div class="empty">No customers found</div>',
+          );
+        }
+
+        function renderData() {
+          const c = selectedCustomer();
+          if (!c) return;
+          renderCustomers($("#customerSearch").val() || "");
+          $("#customerDetails").html(`
+      <div class="details-head">
+        <div><strong style="font-size:19px">${escapeHtml(c.name)}</strong><div class="muted" style="margin-top:5px">${escapeHtml(c.email)}</div><div class="muted">${escapeHtml(c.phone)}</div></div>
+        <div class="metric"><span class="muted">Lifetime value</span><strong>${money(c.lifetime)}</strong></div>
+      </div>
+      <div class="detail-meta"><span>Orders: ${c.orders.length}</span><span>Refunds: ${refunds.filter((r) => r.customerId === c.id).length + c.orders.filter((o) => o.status === "Refunded").length}</span><span>Tickets: ${c.tickets}</span></div>`);
+          $("#orderList").html(
+            c.orders
+              .map(
+                (o) => `
+      <div class="order-row">
+        <div><strong>${escapeHtml(o.id)}</strong><span class="muted">${escapeHtml(o.date)}</span></div>
+        <strong>${money(o.amount)}</strong>
+        <span class="badge ${o.status === "Refunded" ? "gray" : o.status === "Pending" ? "amber" : "green"}">${escapeHtml(o.status)}</span>
+      </div>`,
+              )
+              .join(""),
+          );
+          const customerRefunds = refunds.filter((r) => r.customerId === c.id);
+          $("#refundList").html(
+            customerRefunds.length
+              ? customerRefunds
+                  .map(
+                    (r) => `
+      <div class="order-row"><div><strong>${escapeHtml(r.id)}</strong><span class="muted">${escapeHtml(r.orderId)}</span></div><strong>${money(r.amount)}</strong><span class="badge green">Completed</span></div>`,
+                  )
+                  .join("")
+              : '<div class="muted">No demo refunds processed yet.</div>',
+          );
+        }
+
+        function addMessage(role, text) {
+          const safe = escapeHtml(text);
+          const html =
+            role === "user"
+              ? `<div class="message user"><div class="bubble">${safe}</div></div>`
+              : `<div class="message"><div class="bot-icon">✦</div><div class="bubble">${safe}</div></div>`;
+          $("#conversation").append(html);
+          scrollConversation();
+        }
+        function scrollConversation() {
+          const el = $("#conversation")[0];
+          el.scrollTop = el.scrollHeight;
+        }
+        function toolEvent(label, input, result, status = "completed") {
+          const id = "tool_" + ++eventCounter;
+          const icon =
+            status === "running" ? "◷" : status === "failed" ? "!" : "✓";
+          const $event = $(`
+      <div class="tool-stack" data-event="${id}">
+        <button class="tool-pill" aria-expanded="false">
+          <span class="tool-icon">${icon}</span><span class="tool-label">${escapeHtml(label)}</span><span class="chevron">⌄</span>
+        </button>
+        <div class="tool-detail">
+          <div class="dev-only"><strong>Input arguments</strong><pre class="input-json"></pre></div>
+          <strong>Result</strong><pre class="result-json"></pre>
+        </div>
+      </div>`);
+          $event.find(".input-json").text(JSON.stringify(input, null, 2));
+          $event.find(".result-json").text(JSON.stringify(result, null, 2));
+          $("#conversation").append($event);
+          scrollConversation();
+          return id;
+        }
+
+        function createApprovalCard(customer, order, onDecision) {
+          const id = "approval_" + ++eventCounter;
+          const $card = $(`
+            <div class="approval-card" data-approval="${id}">
+              <div class="approval-title"><span>⚠</span><span>Approval required: Issue ${money(order.amount)} refund</span></div>
+              <div class="approval-sub">Please review the proposed action before proceeding.</div>
+              <div class="approval-data">
+                <span>Customer</span><strong>${escapeHtml(customer.name)}</strong>
+                <span>Order</span><strong>${escapeHtml(order.id)}</strong>
+                <span>Amount</span><strong>${money(order.amount)}</strong>
+                <span>Reason</span><strong>${escapeHtml(order.reason || "Customer request")}</strong>
+              </div>
+              <div class="approval-actions">
+                <button class="btn primary approve-btn">✓ Approve refund</button>
+                <button class="btn reject-btn">✕ Reject</button>
+              </div>
+              <div class="dev-only muted" style="margin-top:10px">Tool: issueRefund · Approval gate: human review</div>
+            </div>`);
+
+          $("#conversation").append($card);
+          scrollConversation();
+
+          $card.on("click", ".approve-btn", function () {
+            const $btn = $(this);
+            if ($card.data("decision")) return;
+            $card.data("decision", "approved");
+            $card.find("button").prop("disabled", true);
+            $btn.text("Processing…");
+            const current = customers.find((x) => x.id === customer.id);
+            const target =
+              current && current.orders.find((x) => x.id === order.id);
+            if (!target || target.status !== "Delivered") {
+              $card.addClass("rejected");
+              $card
+                .find(".approval-title")
+                .text("✕ Refund could not be processed");
+              $card
+                .find(".approval-sub")
+                .text("The order is no longer eligible. No changes were made.");
+              toolEvent(
+                "Refund failed — order is not eligible",
+                { orderId: order.id },
+                { success: false },
+                "failed",
+              );
+              return;
+            }
+            // Mock tool execution: only changes this page's in-memory data.
+            target.status = "Refunded";
+            const refund = {
+              id: "REF-" + String(refunds.length + 1).padStart(3, "0"),
+              customerId: customer.id,
+              orderId: order.id,
+              amount: order.amount,
+            };
+            refunds.push(refund);
+            renderData();
+            $card
+              .find(".approval-title")
+              .text("✓ Refund approved and processed");
+            $card
+              .find(".approval-sub")
+              .text(
+                "Demo transaction recorded locally. No payment provider was contacted.",
+              );
+            $card.find(".approve-btn").text("Approved");
+            toolEvent(
+              "Refund processed successfully",
+              { orderId: order.id, amount: order.amount },
+              { success: true, refundId: refund.id, status: "Refunded" },
+            );
+            addMessage(
+              "assistant",
+              `The demo refund of ${money(order.amount)} for ${order.id} has been recorded. John's order list is now updated.`,
+            );
+            if (onDecision) {
+              // display approved/rejected message
+              onDecision(true, {
+                success: true,
+                refundId: refund.id,
+                orderId: order.id,
+                amount: order.amount,
+              });
+            }
+          });
+
+          $card.on("click", ".reject-btn", function () {
+            if ($card.data("decision")) return;
+            $card.data("decision", "rejected");
+            $card.addClass("rejected");
+            $card.find("button").prop("disabled", true);
+            $card.find(".approval-title").text("Approval rejected");
+            $card
+              .find(".approval-sub")
+              .text(
+                "No refund was processed and the order data was not changed.",
+              );
+            $card.find(".reject-btn").text("Rejected");
+            toolEvent(
+              "Refund rejected — no changes made",
+              { orderId: order.id },
+              { status: "rejected" },
+            );
+            addMessage(
+              "assistant",
+              "Understood. I rejected the refund request and made no changes.",
+            );
+            if (onDecision) {
+              onDecision(false, { status: "rejected", orderId: order.id });
+            }
+          });
+        }
+
+        function runRefundWorkflow(customer) {
+          addMessage(
+            "assistant",
+            `I'll inspect ${customer.name}'s orders and check which delivered order matches your refund request.`,
+          );
+          const allOrders = customers.flatMap((c) => c.orders);
+          toolEvent(
+            "Queried " + allOrders.length + " orders",
+            { customerId: customer.id },
+            { count: allOrders.length, source: "mockOrders" },
+          );
+          const candidate =
+            customer.orders.find(
+              (o) =>
+                o.status === "Delivered" &&
+                /damaged|refund/i.test(o.reason || ""),
+            ) || customer.orders.find((o) => o.status === "Delivered");
+          if (!candidate) {
+            toolEvent(
+              "No eligible delivered orders found",
+              { customerId: customer.id },
+              { eligible: false },
+            );
+            addMessage(
+              "assistant",
+              `I couldn't find a delivered order eligible for this demo refund for ${customer.name}.`,
+            );
+            return;
+          }
+          toolEvent(
+            "Found 1 eligible order (" +
+              candidate.id +
+              " · " +
+              money(candidate.amount) +
+              ")",
+            { customerId: customer.id },
+            { orderId: candidate.id, amount: candidate.amount, eligible: true },
+          );
+          toolEvent(
+            "Calculated refund amount: " + money(candidate.amount),
+            { orderId: candidate.id },
+            { refundAmount: candidate.amount },
+          );
+          addMessage(
+            "assistant",
+            "I found an eligible order. Please review the refund details before I proceed.",
+          );
+          createApprovalCard(customer, candidate);
+        }
+
+        let apiConnected = false;
+        let apiBusy = false;
+
+        function setApiMessage(message, kind = "") {
+          $("#apiMessage")
+            .removeClass("error success")
+            .addClass(kind)
+            .text(message);
+        }
+        function getApiKey() {
+          return $("#apiKey").val().trim();
+        }
+
+        const functionTools = [
+          {
+            type: "function",
+            name: "get_customer",
+            description:
+              "Find customer by ID or exact email/name. If user refers to selected customer, use selected ID.",
+            strict: true,
+            parameters: {
+              type: "object",
+              properties: { customer_id: { type: "string" } },
+              required: ["customer_id"],
+              additionalProperties: false,
+            },
+          },
+          {
+            type: "function",
+            name: "get_orders",
+            description: "Fetch order history for a customer.",
+            strict: true,
+            parameters: {
+              type: "object",
+              properties: { customer_id: { type: "string" } },
+              required: ["customer_id"],
+              additionalProperties: false,
+            },
+          },
+          {
+            type: "function",
+            name: "calculate_refund",
+            description:
+              "Check refund eligibility and calculate refundable amount. This does not issue a refund.",
+            strict: true,
+            parameters: {
+              type: "object",
+              properties: { order_id: { type: "string" } },
+              required: ["order_id"],
+              additionalProperties: false,
+            },
+          },
+          {
+            type: "function",
+            name: "issue_refund",
+            description:
+              "Request a refund. This is a sensitive action and must pause for human approval before local mock execution.",
+            strict: true,
+            parameters: {
+              type: "object",
+              properties: {
+                customer_id: { type: "string" },
+                order_id: { type: "string" },
+                amount: { type: "number" },
+                reason: { type: "string" },
+              },
+              required: ["customer_id", "order_id", "amount", "reason"],
+              additionalProperties: false,
+            },
+          },
+        ];
+
+        async function callResponsesApi(input, previousResponseId = null) {
+          const body = {
+            model: $("#modelName").val().trim() || "gpt-6-luna",
+            instructions: `
+                You are SupportPilot, a customer-support operations assistant. 
+                Use tools to retrieve factual customer/order data. Never invent IDs, statuses, or amounts. 
+                For refund requests, call get_customer, get_orders, and calculate_refund as needed, 
+                then issue_refund only after confirming eligibility. 
+                issue_refund is approval-gated: the app will pause and ask a human. 
+                Do not say a refund succeeded before the human approval and tool output. 
+                Selected customer context: ${JSON.stringify(selectedCustomer())}. 
+                This is a mock environment; refunds only change browser memory.
+              `,
+            tools: functionTools,
+            /* 
+              - tool_choice controls whether and how the AI model uses the tools (functions) you provided
+                "auto" (most common):	Let the model decide whether to call a tool or respond normally.
+                "none":	Prevent the model from calling any tools. 
+                      (Useful when you want to ensure the AI retrieves information rather than guessing.)
+                "required":	Require the model to call at least one tool.
+                Function object:	Force the model to call a specific function.
+            */ 
+            tool_choice: "auto",
+            parallel_tool_calls: false,
+            input,
+          };
+          if (previousResponseId) {
+            body.previous_response_id = previousResponseId;
+          }
+          const response = await fetch("https://api.openai.com/v1/responses", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: "Bearer " + getApiKey(),
+            },
+            body: JSON.stringify(body),
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok) {
+            throw new Error(
+              data.error?.message || `Responses API error (${response.status})`,
+            );
+          }
+          return data;
+        }
+
+        function executeTool(name, args) {
+          console.log('name', name);
+          console.log('arg', arg);
+
+          const selected = selectedCustomer();
+          if (name === "get_customer") {
+            const c = customers.find(
+              (x) =>
+                x.id === args.customer_id ||
+                x.email.toLowerCase() ===
+                  String(args.customer_id).toLowerCase() ||
+                x.name.toLowerCase() === String(args.customer_id).toLowerCase(),
+            );
+            return c
+              ? {
+                  found: true,
+                  customer: {
+                    id: c.id,
+                    name: c.name,
+                    email: c.email,
+                    phone: c.phone,
+                    lifetime_value: c.lifetime,
+                    tickets: c.tickets,
+                  },
+                }
+              : { found: false, error: "Customer not found" };
+          }
+          if (name === "get_orders") {
+            const c =
+              customers.find((x) => x.id === args.customer_id) ||
+              (selected && selected.id === args.customer_id ? selected : null);
+            return c
+              ? { found: true, customer_id: c.id, orders: c.orders }
+              : { found: false, orders: [], error: "Customer not found" };
+          }
+          if (name === "calculate_refund") {
+            const order = customers
+              .flatMap((c) => c.orders)
+              .find((o) => o.id === args.order_id);
+            if (!order) return { eligible: false, error: "Order not found" };
+            return order.status === "Delivered"
+              ? {
+                  eligible: true,
+                  order_id: order.id,
+                  refundable_amount: order.amount,
+                  currency: "USD",
+                  reason: order.reason || "Customer request",
+                }
+              : {
+                  eligible: false,
+                  order_id: order.id,
+                  reason: `Order status is ${order.status}`,
+                };
+          }
+          return { error: `Unsupported tool ${name}` };
+        }
+
+        async function resumeAgent(responseId, callId, toolResult) {
+          await agentLoop(
+            [
+              {
+                type: "function_call_output",
+                call_id: callId,
+                output: JSON.stringify(toolResult),
+              },
+            ],
+            responseId,
+          );
+        }
+
+        async function agentLoop(input, previousResponseId = null, loopCount = 0) {
+          if (loopCount > 10) {
+            addMessage(
+              "assistant",
+              "Tool loop limit reached; please try a more focused request.",
+            );
+            return;
+          }
+          const response = await callResponsesApi(input, previousResponseId);
+          const calls = (response.output || []).filter(
+            (item) => item.type === "function_call",
+          );
+          if (!calls.length) {
+            const textOut =
+              response.output_text ||
+              (response.output || [])
+                .filter((x) => x.type === "message")
+                .flatMap((x) => x.content || [])
+                .filter((c) => c.type === "output_text")
+                .map((c) => c.text)
+                .join("\n");
+            if (textOut) {
+             addMessage("assistant", textOut);
+            }
+            else addMessage("assistant", "No text response was returned.");
+            return;
+          }
+
+          // Disable parallel calls so the approval gate can pause the exact action safely.
+          const call = calls[0];
+          let args;
+          try {
+            args = JSON.parse(call.arguments || "{}");
+          } catch {
+            throw new Error("Model returned malformed function arguments.");
+          }
+          if (call.name === "issue_refund") {
+            const c = customers.find((x) => x.id === args.customer_id);
+            const order = c && c.orders.find((o) => o.id === args.order_id);
+            const eligible =
+              order &&
+              order.status === "Delivered" &&
+              Number(args.amount) === Number(order.amount);
+
+            if (!c || !eligible) {
+              const invalid = {
+                success: false,
+                error:
+                  "Refund proposal rejected: customer/order mismatch, amount mismatch, or order not eligible.",
+              };
+              toolEvent(
+                "Refund proposal validation failed",
+                args,
+                invalid,
+                "failed",
+              );
+              await resumeAgent(response.id, call.call_id, invalid);
+              return;
+            }
+            toolEvent(
+              `Approval required · ${money(args.amount)} refund`,
+              args,
+              { status: "awaiting_human_approval" },
+            );
+            addMessage(
+              "assistant",
+              "The model proposed a refund. Please review the approval card before execution.",
+            );
+
+            // use callback function. It will execute after human makes a decision
+            createApprovalCard(c, order, (approved, result) => {
+              const output = {
+                ...result,
+                approved,
+                description: approved
+                  ? "Human approved; local mock refund was executed."
+                  : "Human rejected; refund was not executed.",
+              };
+              resumeAgent(response.id, call.call_id, output).catch((err) =>
+                addMessage(
+                  "assistant",
+                  `Could not resume agent: ${err.message}`,
+                ),
+              );
+            });
+            return; // Pause the loop until the human decides.
+          }
+          const result = executeTool(call.name, args);
+          let label =
+            call.name === "get_customer"
+              ? result.found
+                ? `Found customer ${result.customer.name}`
+                : "Customer not found"
+              : call.name === "get_orders"
+                ? `Queried ${result.orders.length} orders`
+                : call.name === "calculate_refund"
+                  ? result.eligible
+                    ? `Refund calculated · ${money(result.refundable_amount)}`
+                    : "Refund not eligible"
+                  : call.name;
+          toolEvent(label, args, result, result.error ? "failed" : "completed");
+          await agentLoop(
+            [
+              {
+                type: "function_call_output",
+                call_id: call.call_id,
+                output: JSON.stringify(result),
+              },
+            ],
+            response.id,
+            loopCount + 1,
+          );
+        }
+
+        async function handlePrompt(prompt) {
+          if (!apiConnected || !getApiKey()) {
+            addMessage(
+              "assistant",
+              "Enter your API key and click Connect first.",
+            );
+            return;
+          }
+          if (apiBusy) return;
+          apiBusy = true;
+          $("#chatForm button").prop("disabled", true).text("…");
+          const loadingId = "loading_" + ++eventCounter;
+          $("#conversation").append(
+            `<div class="message" id="${loadingId}"><div class="bot-icon">✦</div><div class="bubble">Agent is deciding whether to use tools…</div></div>`,
+          );
+          scrollConversation();
+          try {
+            await agentLoop(prompt);
+          } catch (err) {
+            addMessage("assistant", `OpenAI API error: ${err.message}`);
+          } finally {
+            $("#" + loadingId).remove();
+            apiBusy = false;
+            $("#chatForm button").prop("disabled", false).text("↑");
+          }
+        }
+
+        $("#customerList").on("click", ".customer", function () {
+          selectedId = $(this).data("customer");
+          renderData();
+        });
+        $("#customerSearch").on("input", function () {
+          renderCustomers($(this).val());
+        });
+        $("#developerToggle").on("change", function () {
+          $("body").toggleClass("developer-mode", this.checked);
+        });
+        $("#conversation").on("click", ".tool-pill", function () {
+          const expanded = $(this).attr("aria-expanded") === "true";
+          $(this).attr("aria-expanded", String(!expanded));
+          $(this).next(".tool-detail").slideToggle(140);
+        });
+        $("#connectApi").on("click", async function () {
+          const key = getApiKey();
+          if (!key) {
+            setApiMessage("Paste your API key first.", "error");
+            return;
+          }
+          const $button = $(this);
+          $button.prop("disabled", true).text("Checking…");
+          setApiMessage("Validating API key…");
+          try {
+            const response = await fetch("https://api.openai.com/v1/models", {
+              headers: { Authorization: "Bearer " + key },
+            });
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) {
+              throw new Error(
+                data.error?.message ||
+                  `Authentication failed (${response.status})`,
+              );
+            }
+            apiConnected = true;
+            $("#connectionStatus").text("Connected");
+            setApiMessage(
+              "Connected successfully. The key is held in this page only.",
+              "success",
+            );
+          } catch (error) {
+            apiConnected = false;
+            $("#connectionStatus").text("Not connected");
+            setApiMessage(error.message, "error");
+          } finally {
+            $button.prop("disabled", false).text("Connect");
+          }
+        });
+
+        $("#apiKey").on("input", function () {
+          apiConnected = false;
+          $("#connectionStatus").text("Not connected");
+          setApiMessage("Key stays in page memory and is not saved.");
+        });
+
+        $("#chatForm").on("submit", function (e) {
+          e.preventDefault();
+          const prompt = $("#chatInput").val().trim();
+          if (!prompt) return;
+          $("#chatInput").val("");
+          addMessage("user", prompt);
+          handlePrompt(prompt);
+        });
+
+        window.addEventListener("beforeunload", function () {
+          $("#apiKey").val("");
+        });
+        renderData();
+      });
+    </script>
+  </body>
+</html>
